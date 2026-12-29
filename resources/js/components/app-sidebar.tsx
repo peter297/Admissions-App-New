@@ -1,5 +1,6 @@
 import { Link } from "@inertiajs/react";
 import {
+    Award,
     BookOpen,
     BusFront,
     FileText,
@@ -87,6 +88,13 @@ const allNavItems: AppNavItem[] = [
         href: "/reports",
         icon: FileText,
         permission: "reports.view",
+    },
+
+     {
+        title: "Leaving certificates",
+        href: "/certificates",
+        icon: Award,
+        permission: "certificates.issue",
     },
 
     {

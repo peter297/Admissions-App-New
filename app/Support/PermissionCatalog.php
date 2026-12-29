@@ -37,6 +37,7 @@ class PermissionCatalog
                 'history.view' => 'View historical data (learners who left)',
                 'reports.view' => 'Generate and download reports',
             ]),
+            $group('Certificates', ['certificates.issue' => 'Generate leaving certificates']),
             $group('Transport', [
                 'transport.view' => 'View buses and routes',
                 'transport.manage' => 'Add, edit and delete buses and routes',

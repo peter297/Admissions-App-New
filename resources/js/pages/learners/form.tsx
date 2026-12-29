@@ -22,6 +22,7 @@ type FormValues = {
     assessment_number: string;
     admission_number: string;
     admission_date: string;
+    admission_grade: string;
     gender: string;
     date_of_birth: string;
     birth_certificate_number: string;
@@ -153,6 +154,14 @@ export default function LearnerForm({
                             type="date"
                             value={data.admission_date}
                             onChange={(e) => setData('admission_date', e.target.value)}
+                        />
+                    </Field>
+
+                    <Field label="Grade joined (for the leaving certificate)" error={errors.admission_grade}>
+                        <Input
+                            placeholder="e.g. PLAYGROUP or FOUR"
+                            value={data.admission_grade}
+                            onChange={(e) => setData('admission_grade', e.target.value)}
                         />
                     </Field>
 

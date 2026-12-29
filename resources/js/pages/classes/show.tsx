@@ -12,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useCan } from '@/hooks/use-can';
 import ClassExportDialog from '@/components/class-export-dialog';
 import ClassImportDialog from '@/components/class-import-dialog';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ type LearnerRow = {
     gender: 'male' | 'female';
     nationality: 'citizen' | 'non_citizen';
     kemis_code: string | null;
+    admission_date: string | null;
     lunch: boolean;
     status: 'active' | 'inactive' | 'transferred' | 'graduated';
 };
@@ -74,6 +76,13 @@ export default function ClassShow({
     const [exportOpen, setExportOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const { flash } = usePage<{ flash?: { success?: string } }>().props;
+
+    // What this user may do here. Past years are read-only for everyone.
+    const can = useCan();
+    const allowMove = isCurrentYear && can('learners.move');
+    const allowAdd = isCurrentYear && can('learners.create');
+    const allowImport = isCurrentYear && can('learners.import');
+    const allowEdit = isCurrentYear && can('learners.edit');
     const [status, setStatus] = useState('all');
 
     // Selected rows are stored as a list of enrollment ids.
@@ -97,6 +106,18 @@ export default function ClassShow({
             );
         });
     }, [learners, search, status]);
+
+    // Summary cards count the whole class for this year, so searching or filtering the table does not change them.
+    const stats = useMemo(() => {
+        const active = learners.filter((l) => l.status === 'active');
+
+        return {
+            active: active.length,
+            boys: active.filter((l) => l.gender === 'male').length,
+            girls: active.filter((l) => l.gender === 'female').length,
+            inactive: learners.filter((l) => l.status === 'inactive').length,
+        };
+    }, [learners]);
 
     const visibleIds = visible.map((l) => l.enrollment_id);
     const allSelected =
@@ -169,6 +190,22 @@ export default function ClassShow({
                     </Button>
                 </div>
 
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {(
+                        [
+                            ['Active learners', stats.active],
+                            ['Boys', stats.boys],
+                            ['Girls', stats.girls],
+                            ['Inactive learners', stats.inactive],
+                        ] as const
+                    ).map(([label, value]) => (
+                        <div key={label} className="rounded-lg border p-4">
+                            <div className="text-3xl font-semibold">{value}</div>
+                            <div className="text-sm text-muted-foreground">{label}</div>
+                        </div>
+                    ))}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-3">
                     <Input
                         className="w-full sm:w-72"
@@ -206,11 +243,13 @@ export default function ClassShow({
                         </SelectContent>
                     </Select>
 
-                    <Button variant="outline" onClick={() => setExportOpen(true)}>
-                        Download
-                    </Button>
+                    {can('learners.export') && (
+                        <Button variant="outline" onClick={() => setExportOpen(true)}>
+                            Download
+                        </Button>
+                    )}
 
-                    {isCurrentYear && (
+                    {allowMove && (
                         <Button
                             disabled={selected.length === 0}
                             onClick={() => setMoveOpen(true)}
@@ -219,24 +258,24 @@ export default function ClassShow({
                         </Button>
                     )}
 
-                    {isCurrentYear && (
+                    {allowAdd && (
                         <Button asChild variant="outline">
                             <Link href={`/classes/${classRoom.id}/learners/create`}>Add learner</Link>
                         </Button>
                     )}
 
-                    {isCurrentYear && (
+                    {allowImport && (
                         <Button variant="outline" onClick={() => setImportOpen(true)}>
                             Import
                         </Button>
                     )}
                 </div>
 
-                <div className="rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                {isCurrentYear && (
+                                {allowMove && (
                                     <TableHead className="w-10">
                                         <Checkbox
                                             checked={allSelected}
@@ -245,22 +284,24 @@ export default function ClassShow({
                                         />
                                     </TableHead>
                                 )}
+                                <TableHead className="w-12">No.</TableHead>
                                 <TableHead>Assessment No.</TableHead>
                                 <TableHead>Name</TableHead>
                                 <TableHead>Admission No.</TableHead>
+                                <TableHead>Admission date</TableHead>
                                 <TableHead>Citizenship</TableHead>
                                 <TableHead>Gender</TableHead>
                                 <TableHead>Kemis No.</TableHead>
                                 <TableHead>Lunch</TableHead>
                                 <TableHead>Status</TableHead>
-                                {isCurrentYear && <TableHead className="w-20" />}
+                                {allowEdit && <TableHead className="w-20" />}
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
-                            {visible.map((l) => (
+                            {visible.map((l, index) => (
                                 <TableRow key={l.enrollment_id}>
-                                    {isCurrentYear && (
+                                    {allowMove && (
                                         <TableCell>
                                             <Checkbox
                                                 checked={selected.includes(l.enrollment_id)}
@@ -271,9 +312,11 @@ export default function ClassShow({
                                             />
                                         </TableCell>
                                     )}
+                                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
                                     <TableCell>{l.assessment_number ?? '-'}</TableCell>
                                     <TableCell className="font-medium">{l.full_name}</TableCell>
                                     <TableCell>{l.admission_number}</TableCell>
+                                    <TableCell>{l.admission_date ?? '-'}</TableCell>
                                     <TableCell>{l.nationality === 'citizen' ? 'Citizen' : 'Non citizen'}</TableCell>
                                     <TableCell className="capitalize">{l.gender}</TableCell>
                                     <TableCell>{l.kemis_code ?? '-'}</TableCell>
@@ -283,7 +326,7 @@ export default function ClassShow({
                                             {l.status}
                                         </Badge>
                                     </TableCell>
-                                    {isCurrentYear && (
+                                    {allowEdit && (
                                         <TableCell className="text-right">
                                             <Button asChild size="sm" variant="outline">
                                                 <Link href={`/enrollments/${l.enrollment_id}/edit`}>Edit</Link>
@@ -296,7 +339,7 @@ export default function ClassShow({
                             {visible.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={12}
                                         className="py-8 text-center text-muted-foreground"
                                     >
                                         No learners found.

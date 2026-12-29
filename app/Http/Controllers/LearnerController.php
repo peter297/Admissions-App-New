@@ -24,7 +24,7 @@ class LearnerController extends Controller
     private const LEARNER_FIELDS = [
         'full_name', 'assessment_number', 'admission_number', 'gender',
         'date_of_birth', 'birth_certificate_number', 'nationality',
-        'kemis_code', 'contact_person', 'admission_date',
+        'kemis_code', 'contact_person', 'admission_date', 'admission_grade',
     ];
 
     /* ---------------------------------------------------------------
@@ -40,6 +40,7 @@ class LearnerController extends Controller
             'assessment_number' => '',
             'admission_number' => '',
             'admission_date' => now()->toDateString(),
+            'admission_grade' => '',
             'gender' => '',
             'date_of_birth' => '',
             'birth_certificate_number' => '',
@@ -107,6 +108,7 @@ class LearnerController extends Controller
             'assessment_number' => $l->assessment_number ?? '',
             'admission_number' => $l->admission_number,
             'admission_date' => $l->admission_date?->format('Y-m-d') ?? '',
+            'admission_grade' => $l->admission_grade ?? '',
             'gender' => $l->gender,
             'date_of_birth' => $l->date_of_birth->format('Y-m-d'),
             'birth_certificate_number' => $l->birth_certificate_number ?? '',
@@ -219,6 +221,7 @@ class LearnerController extends Controller
             'admission_number' => ['required', 'string', 'max:50',
                 Rule::unique('learners', 'admission_number')->ignore($learner?->id)],
             'admission_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'admission_grade' => ['nullable', 'string', 'max:50'],
             'gender' => ['required', Rule::in(['male', 'female'])],
             'date_of_birth' => ['required', 'date', 'before:today'],
             'birth_certificate_number' => ['nullable', 'string', 'max:50'],

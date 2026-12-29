@@ -237,6 +237,7 @@ class AdmissionController extends Controller
                 ->where('branch_id', $applicant->branch_id)
                 ->where('grade_level_id', $applicant->grade_level_id)],
             'admission_number' => ['required', 'string', 'max:50', 'unique:learners,admission_number'],
+            'admission_date' => ['required', 'date', 'before_or_equal:today'],
             'nationality' => ['required', Rule::in(['citizen', 'non_citizen'])],
             'kemis_code' => ['nullable', 'string', 'max:50', 'unique:learners,kemis_code'],
             'takes_lunch' => ['required', 'boolean'],
@@ -262,6 +263,8 @@ class AdmissionController extends Controller
                 'full_name' => $applicant->full_name,
                 'assessment_number' => $applicant->assessment_number,
                 'admission_number' => $data['admission_number'],
+                'admission_date' => $data['admission_date'],
+                'admission_grade' => $applicant->gradeLevel->name,
                 'gender' => $applicant->gender,
                 'date_of_birth' => $applicant->date_of_birth,
                 'nationality' => $data['nationality'],
