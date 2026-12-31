@@ -76,6 +76,7 @@ function PromoteDialog({
     const form = useForm({
         class_id: classes.length === 1 ? String(classes[0].id) : '',
         admission_number: '',
+        admission_date: new Date().toLocaleDateString('en-CA'), // today, local time, as YYYY-MM-DD
         nationality: 'citizen',
         kemis_code: '',
         takes_lunch: false,
@@ -114,6 +115,12 @@ function PromoteDialog({
                         <Label>Admission number</Label>
                         <Input value={data.admission_number} onChange={(e) => setData('admission_number', e.target.value)} />
                         {errors.admission_number && <p className="text-sm text-destructive">{errors.admission_number}</p>}
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                        <Label>Admission date</Label>
+                        <Input type="date" value={data.admission_date} onChange={(e) => setData('admission_date', e.target.value)} />
+                        {errors.admission_date && <p className="text-sm text-destructive">{errors.admission_date}</p>}
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -248,9 +255,14 @@ export default function AdmissionsIndex({
                     <h1 className="text-xl font-semibold">Admissions</h1>
                     <div className="flex gap-2">
                         {can.export && (
-                            <Button variant="outline" onClick={() => setExportOpen(true)}>
-                                Download
-                            </Button>
+                            <>
+                                <Button asChild variant="outline">
+                                    <Link href="/admissions/report">Admissions report</Link>
+                                </Button>
+                                <Button variant="outline" onClick={() => setExportOpen(true)}>
+                                    Download list
+                                </Button>
+                            </>
                         )}
                         {can.manage && (
                             <Button asChild>

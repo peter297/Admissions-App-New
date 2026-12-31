@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AcademicYearController;
+
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AdmissionsExportController;
 use App\Http\Controllers\AlumniController;
@@ -20,6 +20,8 @@ use App\Http\Controllers\Settings\RoleController;
 use App\Http\Controllers\Settings\UserController;
 use App\Http\Controllers\TransportController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AcademicYearController;
+use App\Http\Controllers\AdmissionReportController;
 
 // Route::inertia('/', 'welcome')->name('home');
 
@@ -76,6 +78,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('academic-years/terms/{term}/current', [AcademicYearController::class, 'setTerm']);
         Route::post('academic-years/{academicYear}/current', [AcademicYearController::class, 'setCurrent']);
     });
+
+Route::middleware('permission:admissions.export')->group(function () {
+    Route::get('admissions/report', [AdmissionReportController::class, 'index'])->name('admissions.report');
+    Route::get('admissions/report/pdf', [AdmissionReportController::class, 'pdf'])->name('admissions.report.pdf');
+});
+
 
     Route::get('admissions', [AdmissionController::class, 'index'])
         ->middleware('permission:admissions.view')->name('admissions.index');
@@ -154,6 +162,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('branches/{branch}/first-grade', [ClassSettingsController::class, 'updateFirstGrade']);
         Route::post('branches/{branch}/fill-classes', [ClassSettingsController::class, 'fillClasses']);
     });
+
+    Route::middleware('permission:academic-years.manage')->group(function () {
+    Route::get('academic-years', [AcademicYearController::class, 'index'])->name('academic-years.index');
+    Route::post('academic-years', [AcademicYearController::class, 'store']);
+    Route::post('academic-years/rollover', [AcademicYearController::class, 'rollover']);
+    Route::post('academic-years/terms/{term}/current', [AcademicYearController::class, 'setTerm']);
+    Route::post('academic-years/{academicYear}/current', [AcademicYearController::class, 'setCurrent']);
+    Route::put('academic-years/{academicYear}/term-dates', [AcademicYearController::class, 'updateTermDates']);
+});
+
+
 
     Route::middleware('permission:history.view')->group(function () {
         Route::get('history', [HistoryController::class, 'index'])->name('history.index');

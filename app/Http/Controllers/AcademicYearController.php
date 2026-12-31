@@ -33,6 +33,8 @@ class AcademicYearController extends Controller
                 'id' => $t->id,
                 'number' => $t->number,
                 'is_current' => (bool) $t->is_current,
+                'start_date' => $t->start_date,
+                'end_date' => $t->end_date,
             ])->values(),
         ])->values();
 
@@ -89,6 +91,45 @@ class AcademicYearController extends Controller
         DB::transaction(fn () => $rollover->makeCurrent($academicYear));
 
         return back()->with('success', "{$academicYear->name} is now the current academic year.");
+    }
+
+    /** Opening and closing day of each term of a year. Both are optional, but the termly admissions report needs them. */
+    public function updateTermDates(Request $request, AcademicYear $academicYear): RedirectResponse
+    {
+        $data = $request->validate([
+            'terms' => ['required', 'array'],
+            'terms.*.id' => ['required', 'integer'],
+            'terms.*.start_date' => ['nullable', 'date'],
+            'terms.*.end_date' => ['nullable', 'date'],
+        ]);
+
+        $terms = Term::where('academic_year_id', $academicYear->id)->get()->keyBy('id');
+
+        $rows = collect($data['terms'])->map(function ($row) use ($terms) {
+            $term = $terms[$row['id']] ?? null;
+            abort_unless($term, 422, 'That term does not belong to this academic year.');
+
+            return ['term' => $term, 'start' => $row['start_date'] ?: null, 'end' => $row['end_date'] ?: null];
+        })->sortBy(fn ($r) => $r['term']->number)->values();
+
+        $previousEnd = null;
+        foreach ($rows as $r) {
+            if ($r['start'] && $r['end'] && $r['end'] < $r['start']) {
+                throw ValidationException::withMessages(['terms' => "Term {$r['term']->number} ends before it starts."]);
+            }
+            if ($previousEnd && $r['start'] && $r['start'] <= $previousEnd) {
+                throw ValidationException::withMessages(['terms' => "Term {$r['term']->number} must start after the previous term ends."]);
+            }
+            $previousEnd = $r['end'] ?? $previousEnd;
+        }
+
+        DB::transaction(function () use ($rows) {
+            foreach ($rows as $r) {
+                $r['term']->forceFill(['start_date' => $r['start'], 'end_date' => $r['end']])->save();
+            }
+        });
+
+        return back()->with('success', "Term dates saved for {$academicYear->name}.");
     }
 
     public function setTerm(Term $term): RedirectResponse

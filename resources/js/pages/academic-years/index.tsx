@@ -30,7 +30,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 
-type TermRow = { id: number; number: number; is_current: boolean };
+type TermRow = { id: number; number: number; is_current: boolean; start_date: string | null; end_date: string | null };
 type YearRow = { id: number; name: string; is_current: boolean; learners: number; terms: TermRow[] };
 
 type Preview = {
@@ -150,11 +150,76 @@ function RolloverDialog({
     );
 }
 
+/* ---------------- Term dates ---------------- */
+function TermDatesDialog({ year, onClose }: { year: YearRow; onClose: () => void }) {
+    const form = useForm({
+        terms: year.terms.map((t) => ({
+            id: t.id,
+            number: t.number,
+            start_date: t.start_date ?? '',
+            end_date: t.end_date ?? '',
+        })),
+    });
+
+    function setDate(index: number, key: 'start_date' | 'end_date', value: string) {
+        form.setData(
+            'terms',
+            form.data.terms.map((t, i) => (i === index ? { ...t, [key]: value } : t)),
+        );
+    }
+
+    const firstError = Object.values(form.errors)[0];
+
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Term dates for {year.name}</DialogTitle>
+                    <DialogDescription>
+                        The first and last day of each term. The termly admissions report uses them. Leave a term empty if you do not know it yet.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="flex flex-col gap-4">
+                    {form.data.terms.map((t, i) => (
+                        <div key={t.id} className="grid grid-cols-[5rem_1fr_1fr] items-end gap-3">
+                            <div className="pb-2 text-sm font-medium">Term {t.number}</div>
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-xs">Opens</Label>
+                                <Input type="date" value={t.start_date} onChange={(e) => setDate(i, 'start_date', e.target.value)} />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-xs">Closes</Label>
+                                <Input type="date" value={t.end_date} onChange={(e) => setDate(i, 'end_date', e.target.value)} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {firstError && <p className="text-sm text-destructive">{firstError}</p>}
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button
+                        disabled={form.processing}
+                        onClick={() => form.put(`/academic-years/${year.id}/term-dates`, { preserveScroll: true, onSuccess: onClose })}
+                    >
+                        Save
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 /* ---------------- Page ---------------- */
 export default function AcademicYearsIndex({ years, currentYear, targets, targetYearId, preview }: Props) {
     const { flash } = usePage<{ flash?: { success?: string } }>().props;
     const [newYearOpen, setNewYearOpen] = useState(false);
     const [rolloverOpen, setRolloverOpen] = useState(false);
+    const [datesFor, setDatesFor] = useState<YearRow | null>(null);
 
     function setCurrentYear(y: YearRow) {
         if (confirm(`Make ${y.name} the current academic year?`)) {
@@ -226,7 +291,10 @@ export default function AcademicYearsIndex({ years, currentYear, targets, target
                                             ))}
                                         </TableCell>
                                         <TableCell className="text-right">{y.learners}</TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="space-x-2 text-right whitespace-nowrap">
+                                            <Button size="sm" variant="outline" onClick={() => setDatesFor(y)}>
+                                                Term dates
+                                            </Button>
                                             {!y.is_current && (
                                                 <Button size="sm" variant="outline" onClick={() => setCurrentYear(y)}>
                                                     Set as current
@@ -338,6 +406,7 @@ export default function AcademicYearsIndex({ years, currentYear, targets, target
             </div>
 
             {newYearOpen && <NewYearDialog onClose={() => setNewYearOpen(false)} />}
+            {datesFor && <TermDatesDialog year={datesFor} onClose={() => setDatesFor(null)} />}
             {rolloverOpen && preview && currentYear && (
                 <RolloverDialog
                     preview={preview}
